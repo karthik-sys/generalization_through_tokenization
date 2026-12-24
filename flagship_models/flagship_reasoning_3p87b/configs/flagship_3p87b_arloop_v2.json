@@ -1,0 +1,54 @@
+{
+  "model_name": "FlagshipLM-3.87B-ARLoop-v2",
+  "vocab_size": 65536,
+  "d_model": 3584,
+  "ffn_dim": 11264,
+  "n_heads": 28,
+  "n_kv": 4,
+  "head_dim": 128,
+  "n_prelude": 4,
+  "n_loop": 16,
+  "n_coda": 4,
+  "tie_embeddings": true,
+  "use_arloop": true,
+  "arloop_window": 3,
+  "use_halpern": true,
+  "halpern_gamma": 0.75,
+  "use_hyga": true,
+  "use_qk_norm": true,
+  "use_grid_rope_2d": true,
+  "use_inter_loop_renorm": true,
+  "use_ouro_halting": true,
+  "use_mxfp8_loop_body": true,
+  "max_seq_len_pretrain": 16384,
+  "max_seq_len_cooldown": 65536,
+  "rope_theta": 1000000.0,
+  "yarn_scale_64k": 4.0,
+  "k_curriculum_stage1": [
+    {"frac_end": 0.30, "K": 2, "tail_bptt": 0},
+    {"frac_end": 0.65, "K": 4, "tail_bptt": 0},
+    {"frac_end": 1.00, "K": 6, "tail_bptt": 0}
+  ],
+  "k_curriculum_stage2": [
+    {"frac_end": 0.50, "K": 8, "tail_bptt": 0},
+    {"frac_end": 1.00, "K": 12, "tail_bptt": 4}
+  ],
+  "loop_rpt_weights": {"2": 0.15, "4": 0.25, "final": 0.60},
+  "optim": {
+    "muon_lr": 0.002,
+    "adam_lr": 0.0003,
+    "weight_decay": 0.1,
+    "qk_clip_tau": 100.0,
+    "grad_clip": 1.0
+  },
+  "rlvr": {
+    "algo": "dapo_rltt_process",
+    "clip_lo": 0.20,
+    "clip_hi": 0.28,
+    "kl_beta": 0.0,
+    "rltt_aux_weight": 0.15,
+    "group_size": 8,
+    "max_new_stages": [1024, 2048, 4096],
+    "precision": "bf16_matched"
+  }
+}

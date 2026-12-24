@@ -1,0 +1,14 @@
+# Checkpoints, binary shards, caches, datasets, logs
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.model
+*.vocab
+*.jsonl
+*.log
+cache/
+ckpt*/
+__pycache__/
+*.pyc
+.DS_Store
