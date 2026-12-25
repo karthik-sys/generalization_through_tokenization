@@ -160,8 +160,8 @@ def main():
     cfg.max_seq_len = max(cfg.max_seq_len, args.seq_len)
     if args.no_mxfp8 or args.torchao_fp8:
         cfg.use_mxfp8_loop_body = False
-    if args.stage == "stage2" and args.seq_len > 32768:
-        cfg.yarn_scale = args.seq_len / 32768.0
+    if args.stage == "stage2" and args.seq_len > 16384:
+        cfg.yarn_scale = args.seq_len / 16384.0
     with torch.device(device):
         model = FlagshipARLoopLM(cfg).to(torch.bfloat16 if device.type == "cuda" else torch.float32)
 

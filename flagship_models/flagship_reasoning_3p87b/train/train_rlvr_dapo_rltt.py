@@ -76,11 +76,13 @@ def sample_group(
     eos_id: int,
     pad_id: int,
     device: torch.device,
+    stop_ids: tuple[int, ...] = (),
 ) -> torch.Tensor:
     model.eval()
     cur = torch.tensor([prompt_ids] * G, dtype=torch.long, device=device)
     done = torch.zeros(G, dtype=torch.bool, device=device)
     use_amp = device.type == "cuda"
+    all_stop_ids = (eos_id,) + tuple(stop_ids)
     with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
         lg, kv = model.forward_kv(cur, K=K, past_kv=None)
     for _ in range(max_new):
@@ -90,7 +92,9 @@ def sample_group(
         nxt = torch.multinomial(probs, num_samples=1)
         nxt = torch.where(done.unsqueeze(1), torch.full_like(nxt, pad_id), nxt)
         cur = torch.cat([cur, nxt], dim=1)
-        done |= (nxt.squeeze(1) == eos_id)
+        sq = nxt.squeeze(1)
+        for sid in all_stop_ids:
+            done |= (sq == sid)
         if done.all():
             break
         with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
@@ -250,12 +254,17 @@ def main():
             flush=True,
         )
 
+    stop_ids = tuple(
+        tok.encode(tag, add_bos=False, add_eos=False)[-1]
+        for tag in ("</answer>", "</tool_call>")
+        if tok.encode(tag, add_bos=False, add_eos=False)
+    )
     for step in range(1, args.steps + 1):
         seqs, p_ids, rews, grades, texts, task = None, None, None, None, None, None
         for _ in range(args.max_resample):
             task = rng.choice(tasks)
             p_ids = tok.encode(f"Problem: {task['prompt']}\n", add_bos=True, add_eos=False)
-            seqs = sample_group(model, p_ids, args.G, args.K, args.max_new, 0.85, tok.eos_id, tok.pad_id, device)
+            seqs = sample_group(model, p_ids, args.G, args.K, args.max_new, 0.85, tok.eos_id, tok.pad_id, device, stop_ids=stop_ids)
             texts = [tok.decode(seqs[g, len(p_ids) :].tolist()) for g in range(args.G)]
             if args.use_4axis_flywheel:
                 grades = [grade_reasoning_trace(task, txt) for txt in texts]

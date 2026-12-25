@@ -66,10 +66,12 @@ def generate_candidates(
     eos_id: int,
     pad_id: int,
     device: torch.device,
+    stop_ids: tuple[int, ...] = (),
 ) -> List[List[int]]:
     cur = torch.tensor([prompt_ids] * n_samples, dtype=torch.long, device=device)
     done = torch.zeros(n_samples, dtype=torch.bool, device=device)
     use_amp = device.type == "cuda"
+    all_stop_ids = (eos_id,) + tuple(stop_ids)
     with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
         lg, kv = model.forward_kv(cur, K=K, past_kv=None)
     for _ in range(max_new):
@@ -83,7 +85,9 @@ def generate_candidates(
             nxt = torch.multinomial(probs, num_samples=1)
         nxt = torch.where(done.unsqueeze(1), torch.full_like(nxt, pad_id), nxt)
         cur = torch.cat([cur, nxt], dim=1)
-        done |= (nxt.squeeze(1) == eos_id)
+        sq = nxt.squeeze(1)
+        for sid in all_stop_ids:
+            done |= (sq == sid)
         if done.all():
             break
         with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
@@ -128,10 +132,15 @@ def main():
 
     t0 = time.time()
     local_records = []
+    stop_ids = tuple(
+        tok.encode(tag, add_bos=False, add_eos=False)[-1]
+        for tag in ("</answer>", "</tool_call>")
+        if tok.encode(tag, add_bos=False, add_eos=False)
+    )
 
     for idx, it in enumerate(my_items):
         p_ids = tok.encode(f"Problem: {it['prompt']}\n", add_bos=True, add_eos=False)
-        cands = generate_candidates(model, p_ids, args.n_samples, args.K, args.max_new, args.temp, tok.eos_id, tok.pad_id, device)
+        cands = generate_candidates(model, p_ids, args.n_samples, args.K, args.max_new, args.temp, tok.eos_id, tok.pad_id, device, stop_ids=stop_ids)
         texts = [tok.decode(c) for c in cands]
         scores = [score_item(it, t) for t in texts]
         p1 = sum(scores) / len(scores)

@@ -44,4 +44,7 @@ run_eval "aime90_K6_maj8" --eval-jsonl "$DATA/aime_validation.jsonl" --K 6 --n-s
 run_eval "public_arc_agi1_K6_maj4" --eval-jsonl "$DATA/public_arc_agi1_eval.jsonl" --K 6 --n-samples 4 --temp 0.6 --max-new 1536 --max-items 200
 run_eval "public_arc_agi2_K6_maj4" --eval-jsonl "$DATA/public_arc_agi2_eval.jsonl" --K 6 --n-samples 4 --temp 0.6 --max-new 1536
 
+# 6. Disjoint Held-Out 3D Spatial Physics, Compact-Obs Action-IR & Persistent Binding (200/200)
+run_eval "holdout_spatial3d_K6_maj4" --eval-jsonl "$DATA/holdout_spatial3d_200.jsonl" --K 6 --n-samples 4 --temp 0.6 --max-new 1024
+
 echo "=== [BENCH] ALL 2026 BENCHMARKS COMPLETE -> $OUT_DIR ==="
